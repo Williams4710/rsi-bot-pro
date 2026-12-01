@@ -1,0 +1,15 @@
+services:
+  rsi-bot:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DASHBOARD_TOKEN: "${DASHBOARD_TOKEN:?imposta DASHBOARD_TOKEN nel file .env}"
+      # RSIBOT_LEVERAGE: "1"
+      # RSIBOT_INITIAL_BALANCE: "1000"
+    volumes:
+      - rsi-data:/data
+
+volumes:
+  rsi-data:

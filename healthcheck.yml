@@ -1,0 +1,16 @@
+name: Healthcheck dashboard
+
+# Controllo periodico: GitHub Actions NON ospita il bot, controlla solo che il servizio cloud sia vivo.
+# Imposta la variabile di repository DASHBOARD_URL (es. https://rsi-bot.example.com).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DASHBOARD_URL != '' }}
+    steps:
+      - name: GET /api/health (fallisce se il bot è in ERROR o irraggiungibile)
+        run: curl --fail --silent --show-error --max-time 20 "${{ vars.DASHBOARD_URL }}/api/health"

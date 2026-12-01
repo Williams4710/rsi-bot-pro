@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RSI BOT PRO</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#171f30;--line:#243049;--txt:#e6ecf5;--mut:#8a9ab5;
+--up:#26a69a;--down:#ef5350;--amber:#f5a524;--blue:#4c8dff;--purple:#c084fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:0 0 40px}
+header{position:sticky;top:0;z-index:5;background:rgba(11,15,23,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:16px;margin:0;letter-spacing:.5px}
+h1 small{color:var(--mut);font-weight:400;margin-left:6px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.b-ok{color:var(--up);border-color:#1d5d56}.b-bad{color:var(--down);border-color:#6b2a29}.b-warn{color:var(--amber);border-color:#6b4a10}.b-info{color:var(--blue);border-color:#254a8a}
+.spacer{flex:1}
+button{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:13px}
+button:hover{border-color:#3a4a6d}
+button.run{background:#14473f;border-color:#1d5d56}button.stop{background:#4a2020;border-color:#6b2a29}button.close{background:#4a3410;border-color:#6b4a10}
+main{max-width:1400px;margin:0 auto;padding:14px;display:grid;gap:14px}
+.meta{color:var(--mut);font-size:12px;display:flex;flex-wrap:wrap;gap:14px}
+.alert{background:#3a1717;border:1px solid #6b2a29;color:#ffb4b2;padding:10px 12px;border-radius:10px;display:none}
+.grp{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:1px;margin:2px 0 6px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .l{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.pos{color:var(--up)}.neg{color:var(--down)}.mut{color:var(--mut)}
+.two{display:grid;gap:14px;grid-template-columns:2fr 1fr}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.chart{width:100%;height:340px}.chart.rsi{height:210px}
+@media(max-width:600px){.chart{height:260px}.chart.rsi{height:170px}.kpi .v{font-size:17px}}
+.ctitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;gap:8px;flex-wrap:wrap}
+.ctitle span{color:var(--mut);font-weight:400;font-size:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:var(--mut)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.nopos{padding:22px 8px;text-align:center;font-weight:700;color:var(--mut);letter-spacing:.5px}
+form.cfg{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+form.cfg label{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:3px;text-transform:uppercase;letter-spacing:.5px}
+form.cfg input,form.cfg select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;width:100%}
+form.cfg .full{grid-column:1/-1}
+.preview{margin-top:10px;background:var(--panel2);border-radius:10px;padding:10px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.filters button{padding:5px 11px;font-size:12px}.filters button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:980px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.open td{background:rgba(76,141,255,.10)}
+.tag{padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700}
+.t-long{background:#12372f;color:var(--up)}.t-short{background:#3d1b1b;color:var(--down)}.t-open{background:#1d3560;color:#8db4ff}.t-closed{background:#252d3f;color:var(--mut)}
+.ev{max-height:240px;overflow:auto;font-size:12px}
+.ev div{padding:4px 0;border-bottom:1px solid var(--line)}
+.ev .ERROR{color:var(--down)}.ev .WARNING{color:var(--amber)}.ev .ENTRY,.ev .EXIT{color:var(--blue)}.ev .SIGNAL{color:var(--purple)}
+</style>
+</head>
+<body>
+<header>
+  <h1>RSI BOT PRO<small id="sym">—</small></h1>
+  <span class="badge b-info" id="mode">PAPER</span>
+  <span class="badge" id="state">—</span>
+  <span class="badge" id="conn">Kraken: —</span>
+  <span class="spacer"></span>
+  <button class="run" id="btnRun">RUN</button>
+  <button class="stop" id="btnStop">STOP</button>
+  <button class="close" id="btnClose">CLOSE POSITION</button>
+</header>
+<main>
+  <div class="meta">
+    <span>Ultima candela elaborata: <b id="lastCandle">—</b></span>
+    <span>Ultimo aggiornamento: <b id="lastUpd">—</b></span>
+    <span>Dati (hash): <b id="hash">—</b></span>
+    <span id="gaps"></span>
+  </div>
+  <div class="alert" id="alert"></div>
+
+  <section>
+    <div class="grp">Risultati realizzati</div>
+    <div class="grid" id="kpiReal"></div>
+    <div class="grp" style="margin-top:12px">Non realizzato e statistiche</div>
+    <div class="grid" id="kpiStat"></div>
+  </section>
+
+  <div class="card">
+    <div class="ctitle">Prezzo — candele 30m <span id="priceInfo"></span></div>
+    <div id="priceChart" class="chart"></div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">RSI 14 <span id="rsiInfo"></span></div>
+    <div id="rsiChart" class="chart rsi"></div>
+  </div>
+
+  <div class="two">
+    <div class="card"><div class="ctitle">Posizione attuale</div><div id="position"></div></div>
+    <div class="card">
+      <div class="ctitle">Dimensione operazioni <span>vale per le prossime aperture</span></div>
+      <form class="cfg" id="cfgForm" onsubmit="return false">
+        <label>Modalità<select id="f_size_mode"><option value="PCR">PCR — % del saldo</option><option value="UNT">UNT — unità fisse (USD)</option></select></label>
+        <label><span id="valLabel">Valore (%)</span><input id="f_size_value" type="number" step="any" min="0"></label>
+        <label>Leva<select id="f_leverage"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+        <label>Stop Loss<select id="f_sl_mode"><option value="PCT">% sul prezzo</option><option value="ATR">multiplo ATR</option></select></label>
+        <label><span id="slLabel">SL (%)</span><input id="f_sl_value" type="number" step="any" min="0"></label>
+        <label>SL attivo<select id="f_sl_enabled"><option value="true">Sì</option><option value="false">No</option></select></label>
+        <label>Take Profit<select id="f_tp_enabled"><option value="false">Disattivato</option><option value="true">Attivo</option></select></label>
+        <label>TP (%)<input id="f_tp_pct" type="number" step="any" min="0"></label>
+        <label>Commissione / lato<input id="f_fee_rate" type="number" step="any" min="0"></label>
+        <label>Slippage / lato<input id="f_slippage_rate" type="number" step="any" min="0"></label>
+        <button class="full" id="btnSave">Salva impostazioni</button>
+      </form>
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle">Storico operazioni</div>
+    <div class="filters" id="filters"></div>
+    <div class="tw"><table><thead><tr>
+      <th>ID</th><th>Data e ora</th><th>Dir.</th><th>Ingresso</th><th>Uscita</th><th>Qtà</th><th>Leva</th>
+      <th>Capitale</th><th>P/L</th><th>PNL %</th><th>Motivo uscita</th><th>Stato</th>
+    </tr></thead><tbody id="tbody"></tbody></table></div>
+  </div>
+
+  <div class="card"><div class="ctitle">Segnali ed eventi</div><div class="ev" id="events"></div></div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = (n, d = 2) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('it-IT', {minimumFractionDigits: d, maximumFractionDigits: d});
+const cls = n => n > 0 ? 'pos' : (n < 0 ? 'neg' : '');
+const sgn = (n, d = 2) => (n === null || n === undefined) ? '—' : (n > 0 ? '+' : '') + fmt(n, d);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const dt = iso => iso ? new Date(iso).toLocaleString('it-IT', {dateStyle: 'short', timeStyle: 'medium'}) : '—';
+const dts = s => s ? new Date(s * 1000).toLocaleString('it-IT', {dateStyle: 'short', timeStyle: 'short'}) : '—';
+
+async function getJSON(p) { const r = await fetch(p, {cache: 'no-store'}); return r.json(); }
+async function post(p, body, retry = true) {
+  const token = localStorage.getItem('rsi_token') || '';
+  const r = await fetch(p, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Dashboard-Token': token}, body: JSON.stringify(body || {})});
+  if (r.status === 401 && retry) {
+    const t = prompt('Token dashboard (DASHBOARD_TOKEN):');
+    if (t) { localStorage.setItem('rsi_token', t); return post(p, body, false); }
+  }
+  return {status: r.status, body: await r.json().catch(() => ({}))};
+}
+
+/* ---------- grafici ---------- */
+const baseOpts = {
+  autoSize: true,
+  layout: {background: {type: 'solid', color: '#121826'}, textColor: '#8a9ab5'},
+  grid: {vertLines: {color: '#1b2438'}, horzLines: {color: '#1b2438'}},
+  rightPriceScale: {borderColor: '#243049'},
+  timeScale: {borderColor: '#243049', timeVisible: true, secondsVisible: false},
+  crosshair: {mode: 0},
+};
+const priceChart = LightweightCharts.createChart($('#priceChart'), baseOpts);
+const candles = priceChart.addCandlestickSeries({upColor: '#26a69a', downColor: '#ef5350', borderVisible: false, wickUpColor: '#26a69a', wickDownColor: '#ef5350'});
+const rsiChart = LightweightCharts.createChart($('#rsiChart'), {...baseOpts, rightPriceScale: {borderColor: '#243049', scaleMargins: {top: .05, bottom: .05}}});
+const T = 'rgba(0,0,0,0)';
+const mkBase = (base, top, bottom) => rsiChart.addBaselineSeries({
+  baseValue: {type: 'price', price: base}, topLineColor: T, bottomLineColor: T,
+  topFillColor1: top, topFillColor2: top, bottomFillColor1: bottom, bottomFillColor2: bottom,
+  lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false});
+const bandOB = mkBase(70, 'rgba(239,83,80,.10)', T);      // zona ipercomprata 70-100 (fascia)
+const bandOS = mkBase(30, T, 'rgba(38,166,154,.10)');     // zona ipervenduta 0-30 (fascia)
+const hotOB = mkBase(70, 'rgba(239,83,80,.45)', T);       // escursioni reali sopra 70
+const hotOS = mkBase(30, T, 'rgba(38,166,154,.45)');      // escursioni reali sotto 30
+const rsiLine = rsiChart.addLineSeries({color: '#c084fc', lineWidth: 2, priceLineVisible: false, lastValueVisible: true});
+let lvlLines = [];
+
+let syncing = false;
+function link(a, b) {
+  a.timeScale().subscribeVisibleLogicalRangeChange(r => {
+    if (syncing || !r) return; syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
+  });
+}
+link(priceChart, rsiChart); link(rsiChart, priceChart);
+
+let lastHash = null, priceLines = [];
+const SIDE_COL = {LONG: '#26a69a', SHORT: '#ef5350'};
+
+function buildMarkers(trades, times) {
+  const ok = t => times.has(t);
+  const m = [];
+  for (const t of trades) {
+    if (ok(t.entry_time)) m.push({time: t.entry_time, position: t.side === 'LONG' ? 'belowBar' : 'aboveBar',
+      color: SIDE_COL[t.side], shape: t.side === 'LONG' ? 'arrowUp' : 'arrowDown', text: t.side + ' IN'});
+    if (t.exit_time && ok(t.exit_time)) m.push({time: t.exit_time, position: t.side === 'LONG' ? 'aboveBar' : 'belowBar',
+      color: '#f5a524', shape: 'circle', text: 'OUT ' + (t.exit_reason || '')});
+  }
+  return m.sort((a, b) => a.time - b.time);
+}
+
+function drawChart(d) {
+  if (!d.ready) return;
+  const cs = d.candles.map(c => ({time: c[0], open: c[1], high: c[2], low: c[3], close: c[4]}));
+  const times = new Set(cs.map(c => c.time));
+  if (d.data_hash !== lastHash) {
+    candles.setData(cs);
+    const ws = d.forming ? [{time: d.forming[0]}] : [];
+    const rs = d.candles.map((c, i) => d.rsi[i] === null ? {time: c[0]} : {time: c[0], value: d.rsi[i]}).concat(ws);
+    rsiLine.setData(rs);
+    const hot = d.candles.map((c, i) => d.rsi[i] === null ? {time: c[0]} : {time: c[0], value: d.rsi[i]}).concat(ws);
+    hotOB.setData(hot); hotOS.setData(hot);
+    const all = d.candles.map(c => c[0]); if (d.forming) all.push(d.forming[0]);
+    bandOB.setData(all.map(t => ({time: t, value: 100}))); bandOS.setData(all.map(t => ({time: t, value: 0})));
+    if (!lvlLines.length) {
+      for (const [v, col, st] of [[d.levels.overbought, '#ef5350', 2], [d.levels.midline, '#8a9ab5', 1], [d.levels.oversold, '#26a69a', 2]])
+        lvlLines.push(rsiLine.createPriceLine({price: v, color: col, lineWidth: 1, lineStyle: st, axisLabelVisible: true, title: String(v)}));
+    }
+    lastHash = d.data_hash;
+  }
+  if (d.forming) candles.update({time: d.forming[0], open: d.forming[1], high: d.forming[2], low: d.forming[3], close: d.forming[4]});
+  const mk = buildMarkers(d.trades, times);
+  candles.setMarkers(mk);
+  const rsiMk = mk.map(m => ({...m, position: m.shape === 'circle' ? 'inBar' : m.position, text: m.text.replace(' IN', '')}));
+  rsiLine.setMarkers(rsiMk);
+  priceLines.forEach(l => candles.removePriceLine(l)); priceLines = [];
+  const open = d.trades.find(t => t.status === 'OPEN');
+  if (open) {
+    const add = (p, c, t) => { if (p) priceLines.push(candles.createPriceLine({price: p, color: c, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: t})); };
+    add(open.entry_price, '#4c8dff', 'ENTRY'); add(open.sl_price, '#ef5350', 'SL'); add(open.tp_price, '#26a69a', 'TP');
+  }
+  const lastRsi = [...d.rsi].reverse().find(v => v !== null);
+  $('#priceInfo').textContent = `${d.symbol} · ${d.candles.length} candele chiuse` + (d.forming ? ' + 1 in formazione' : '');
+  $('#rsiInfo').textContent = `RSI ${fmt(lastRsi)} · stessi dati del motore (hash ${d.data_hash})`;
+  $('#gaps').textContent = d.gaps ? `⚠ ${d.gaps} buchi nelle candele` : '';
+}
+
+/* ---------- stato ---------- */
+const STATE_CLS = {'RUNNING': 'b-ok', 'WAITING FOR SIGNAL': 'b-info', 'STOPPED': 'b-warn', 'ERROR': 'b-bad'};
+const CONN_CLS = {OK: 'b-ok', DEGRADED: 'b-warn', DOWN: 'b-bad', UNKNOWN: 'b-warn'};
+const kpi = (l, v, c = '') => `<div class="card kpi"><div class="l">${l}</div><div class="v ${c}">${v}</div></div>`;
+let cfgDirty = false;
+
+function drawStatus(s) {
+  $('#sym').textContent = `${s.symbol} · ${s.resolution}`;
+  $('#mode').textContent = s.mode + ' TRADING';
+  const st = $('#state'); st.textContent = s.bot_state; st.className = 'badge ' + (STATE_CLS[s.bot_state] || '');
+  const cn = $('#conn'); cn.textContent = 'Kraken: ' + s.connection.state; cn.className = 'badge ' + (CONN_CLS[s.connection.state] || '');
+  $('#lastCandle').textContent = dts(s.last_candle_ts);
+  $('#lastUpd').textContent = dt(s.last_update);
+  $('#hash').textContent = s.data_hash || '—';
+  const al = $('#alert'); al.style.display = s.error ? 'block' : 'none'; al.textContent = s.error ? '⚠ ' + s.error + ' — nuove aperture bloccate' : '';
+  const k = s.stats;
+  $('#kpiReal').innerHTML =
+    kpi('Saldo iniziale', fmt(k.initial_balance)) + kpi('Saldo attuale', fmt(k.balance), cls(k.balance - k.initial_balance)) +
+    kpi('Profitto totale', sgn(k.total_profit), 'pos') + kpi('Perdita totale', sgn(k.total_loss), 'neg') +
+    kpi('PNL netto', sgn(k.net_pnl), cls(k.net_pnl)) + kpi('PNL %', sgn(k.net_pnl_pct) + '%', cls(k.net_pnl_pct));
+  $('#kpiStat').innerHTML =
+    kpi('Non realizzato', sgn(k.unrealized_pnl), cls(k.unrealized_pnl)) + kpi('Equity', fmt(k.equity)) +
+    kpi('Operazioni', `${k.trades_total} <span class="mut" style="font-size:12px">(${k.trades_closed} chiuse · ${k.trades_open} aperta)</span>`) +
+    kpi('Vincenti', k.wins, 'pos') + kpi('Perdenti', k.losses, 'neg') +
+    kpi('Win rate', k.win_rate === null ? '—' : fmt(k.win_rate, 1) + '%') + kpi('Profit factor', k.profit_factor === null ? '—' : fmt(k.profit_factor)) +
+    kpi('Drawdown max', `${fmt(k.max_drawdown)} <span class="mut" style="font-size:12px">(${fmt(k.max_drawdown_pct)}%)</span>`, k.max_drawdown > 0 ? 'neg' : '');
+  const p = s.position;
+  $('#position').innerHTML = !p ? '<div class="nopos">NESSUNA OPERAZIONE APERTA</div>' : `
+    <dl><dt>Direzione</dt><dd><span class="tag t-${p.side.toLowerCase()}">${p.side}</span></dd>
+    <dt>Prezzo ingresso</dt><dd>${fmt(p.entry_price)}</dd><dt>Prezzo corrente</dt><dd>${fmt(p.current_price)}</dd>
+    <dt>Quantità</dt><dd>${fmt(p.qty, 2)} BNB</dd><dt>Capitale allocato</dt><dd>${fmt(p.allocated)} USD</dd>
+    <dt>Leva</dt><dd>${p.leverage}x</dd><dt>Margine</dt><dd>${fmt(p.margin)} USD</dd>
+    <dt>PNL attuale</dt><dd class="${cls(p.pnl)}">${sgn(p.pnl)} USD</dd><dt>PNL %</dt><dd class="${cls(p.pnl_pct)}">${sgn(p.pnl_pct)}%</dd>
+    <dt>Stop Loss</dt><dd>${p.sl_price ? fmt(p.sl_price) : '—'}</dd><dt>Take Profit</dt><dd>${p.tp_price ? fmt(p.tp_price) : '—'}</dd>
+    <dt>Aperta da</dt><dd>${elapsed(p.opened_at)}</dd></dl>`;
+  const pv = s.preview;
+  $('#preview').innerHTML = !pv ? '<span class="mut">In attesa del prezzo…</span>' : pv.error ? `<span class="neg">${esc(pv.error)}</span>` : `
+    <div class="mut" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Prossimo ordine @ ${fmt(pv.price)}</div>
+    <dl><dt>Capitale allocato</dt><dd>${fmt(pv.allocated)} USD</dd><dt>Leva</dt><dd>${pv.leverage}x</dd>
+    <dt>Esposizione nozionale</dt><dd>${fmt(pv.notional)} USD</dd><dt>Margine utilizzato</dt><dd>${fmt(pv.margin)} USD</dd>
+    <dt>Quantità</dt><dd>${fmt(pv.qty, 2)} BNB</dd></dl>`;
+  if (!cfgDirty) fillCfg(s.config);
+  $('#rsiInfo').dataset.arm = `${s.strategy.armed_short ? 'zona ipercomprata registrata' : ''}${s.strategy.armed_long ? 'zona ipervenduta registrata' : ''}`;
+}
+function elapsed(iso) {
+  if (!iso) return '—'; let m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); m = m % 60;
+  return (d ? d + 'g ' : '') + (h ? h + 'h ' : '') + m + 'm';
+}
+function fillCfg(c) {
+  $('#f_size_mode').value = c.size_mode; $('#f_size_value').value = c.size_value; $('#f_leverage').value = String(c.leverage);
+  $('#f_sl_mode').value = c.sl_mode; $('#f_sl_value').value = c.sl_value; $('#f_sl_enabled').value = String(c.sl_enabled);
+  $('#f_tp_enabled').value = String(c.tp_enabled); $('#f_tp_pct').value = c.tp_pct;
+  $('#f_fee_rate').value = c.fee_rate; $('#f_slippage_rate').value = c.slippage_rate; labels();
+}
+function labels() {
+  $('#valLabel').textContent = $('#f_size_mode').value === 'PCR' ? 'Valore (%)' : 'Valore (USD fissi)';
+  $('#slLabel').textContent = $('#f_sl_mode').value === 'PCT' ? 'SL (%)' : 'SL (× ATR)';
+}
+document.querySelectorAll('#cfgForm input,#cfgForm select').forEach(e => e.addEventListener('input', () => { cfgDirty = true; labels(); }));
+
+/* ---------- storico ---------- */
+const FLT = [['all', 'Tutte'], ['open', 'Aperte'], ['closed', 'Chiuse'], ['long', 'LONG'], ['short', 'SHORT'], ['win', 'Vincenti'], ['loss', 'Perdenti']];
+let curFilter = 'all';
+$('#filters').innerHTML = FLT.map(([k, l]) => `<button data-f="${k}">${l}</button>`).join('');
+$('#filters').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { curFilter = f; loadTrades(); } });
+async function loadTrades() {
+  document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', b.dataset.f === curFilter));
+  const d = await getJSON('/api/trades?filter=' + curFilter);
+  $('#tbody').innerHTML = !d.trades.length ? '<tr><td colspan="12" class="mut" style="text-align:center;padding:18px">Nessuna operazione</td></tr>' :
+    d.trades.map(t => `<tr class="${t.status === 'OPEN' ? 'open' : ''}"><td>${esc(t.id)}</td><td>${dt(t.opened_at)}</td>
+      <td><span class="tag t-${t.side.toLowerCase()}">${t.side}</span></td><td>${fmt(t.entry_price)}</td><td>${fmt(t.exit_price)}</td>
+      <td>${fmt(t.qty, 2)}</td><td>${t.leverage}x</td><td>${fmt(t.allocated)}</td>
+      <td class="${cls(t.pnl)}">${t.pnl === null ? '—' : sgn(t.pnl)}</td><td class="${cls(t.pnl_pct)}">${t.pnl_pct === null ? '—' : sgn(t.pnl_pct) + '%'}</td>
+      <td>${esc(t.exit_reason || '—')}</td><td><span class="tag t-${t.status.toLowerCase()}">${t.status}</span></td></tr>`).join('');
+}
+async function loadEvents() {
+  const d = await getJSON('/api/events?limit=40');
+  $('#events').innerHTML = d.events.map(e => `<div class="${e.type}"><span class="mut">${dt(e.ts)}</span> [${e.type}] ${esc(e.message)}</div>`).join('') || '<span class="mut">Nessun evento</span>';
+}
+
+/* ---------- azioni ---------- */
+async function act(path, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  const r = await post(path);
+  if (!r.body.ok) alert(r.body.message || r.body.error || 'Operazione non riuscita');
+  refresh();
+}
+$('#btnRun').onclick = () => act('/api/run');
+$('#btnStop').onclick = () => act('/api/stop', 'STOP blocca le NUOVE aperture. L\'eventuale posizione aperta resta gestita. Confermi?');
+$('#btnClose').onclick = () => act('/api/close', 'Chiudere subito la posizione aperta (PAPER)?');
+$('#btnSave').onclick = async () => {
+  const body = {
+    size_mode: $('#f_size_mode').value, size_value: +$('#f_size_value').value, leverage: +$('#f_leverage').value,
+    sl_mode: $('#f_sl_mode').value, sl_value: +$('#f_sl_value').value, sl_enabled: $('#f_sl_enabled').value === 'true',
+    tp_enabled: $('#f_tp_enabled').value === 'true', tp_pct: +$('#f_tp_pct').value,
+    fee_rate: +$('#f_fee_rate').value, slippage_rate: +$('#f_slippage_rate').value};
+  const r = await post('/api/config', body);
+  if (r.body.ok) { cfgDirty = false; refresh(); }
+  else alert('Impostazioni non valide: ' + JSON.stringify(r.body.errors || r.body.error));
+};
+
+async function refresh() {
+  try {
+    const [s, c] = await Promise.all([getJSON('/api/status'), getJSON('/api/chart')]);
+    drawStatus(s); drawChart(c); loadTrades(); loadEvents();
+  } catch (e) { const cn = $('#conn'); cn.textContent = 'Dashboard: offline'; cn.className = 'badge b-bad'; }
+}
+refresh(); setInterval(refresh, 5000);
+</script>
+</body>
+</html>

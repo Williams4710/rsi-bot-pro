@@ -1,0 +1,23 @@
+# dati locali e segreti: MAI nel repository
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+config.json
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/

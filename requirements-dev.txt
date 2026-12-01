@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8
+numpy>=1.26
+pandas>=2.1
